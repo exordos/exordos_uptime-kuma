@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "element_name": "uptime-kuma",
+  "element_version": "2.5.13",
+  "plan": {
+    "element_description": "Self-hosted uptime monitoring: polls HTTP, TCP, ping and push targets, with dashboards, public status pages and notifications.",
+    "source_path": ".",
+    "variables": {
+      "TZ": {
+        "secret": false,
+        "default": null,
+        "description": "Server timezone (IANA name, e.g. Europe/Berlin) used for schedules and displayed times."
+      },
+      "domain": {
+        "secret": false,
+        "default": null,
+        "description": "External domain the instance is reached on; the realm publishes the app at EXORDOS_PUBLIC_URL when set."
+      },
+      "DATA_DIR": {
+        "secret": false,
+        "default": "/var/lib/uptime-kuma",
+        "description": "Directory holding the SQLite database, db-config.json, uploads and screenshots. Must be a local filesystem (NFS unsupported)."
+      },
+      "NODE_ENV": {
+        "secret": false,
+        "default": "production",
+        "description": "Node environment; the app defaults to production."
+      },
+      "NOTIFICATION_PROXY": {
+        "secret": false,
+        "default": null,
+        "description": "Optional HTTP proxy URL that outgoing notifications are sent through."
+      },
+      "UPTIME_KUMA_DB_TYPE": {
+        "secret": false,
+        "default": "sqlite",
+        "description": "Database backend. Keep \"sqlite\" for the built-in file database; setting it also skips the first-launch database setup page. \"mariadb\" plus the UPTIME_KUMA_DB_* variables selects an external MariaDB."
+      }
+    },
+    "dependencies": [
+      {
+        "env": {},
+        "need": "Update check (uptime.kuma.pet / GitHub releases)",
+        "note": "Checks https://uptime.kuma.pet/version every 48h (server/check-version.js). There is no env switch: it is gated by the in-app \"checkUpdate\" setting (Settings > General), which the admin can turn off; failures are logged and ignored, so a blocked egress is harmless.",
+        "class": "telemetry",
+        "disable": [],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": false,
+        "satisfied_by": "disabled"
+      },
+      {
+        "env": {},
+        "need": "SMTP server for e-mail notifications",
+        "note": "Configured in the web UI (Settings > Notifications), not via env; the app runs fine without any notification channel.",
+        "class": "email",
+        "disable": [],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": false,
+        "satisfied_by": "disabled"
+      },
+      {
+        "env": {},
+        "need": "OpenID Connect provider for Single Sign-On",
+        "note": "OIDC SSO is configured in the web UI and off by default; the built-in admin login (created through the first-run wizard) is used instead.",
+        "class": "auth",
+        "disable": [],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": false,
+        "satisfied_by": "disabled"
+      },
+      {
+        "env": {},
+        "need": "Cloudflare Tunnel (cloudflared)",
+        "note": "Optional outbound tunnel; only used when UPTIME_KUMA_CLOUDFLARED_TOKEN is set. Left unset; the realm's load balancer exposes the app instead.",
+        "class": "other",
+        "disable": [
+          {
+            "name": "UPTIME_KUMA_CLOUDFLARED_TOKEN",
+            "when": "run",
+            "value": null
+          }
+        ],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": false,
+        "satisfied_by": "disabled"
+      }
+    ],
+    "services": [
+      {
+        "name": "uptime-kuma",
+        "ports": [
+          3001
+        ],
+        "command": "node server/server.js",
+        "ui_port": 3001,
+        "workdir": "."
+      }
+    ],
+    "setup": {
+      "guides": [
+        "node",
+        "express"
+      ],
+      "runtime": "node22",
+      "state_dirs": [
+        {
+          "path": "/var/lib/uptime-kuma",
+          "what": "SQLite database (kuma.db), db-config.json, JWT secret, uploads and screenshots",
+          "owner": ""
+        }
+      ],
+      "static_root": "",
+      "build_runtimes": [],
+      "data_disk_size": 5,
+      "system_packages": [
+        "build-essential",
+        "python3",
+        "iputils-ping"
+      ],
+      "install_commands": [
+        "npm ci",
+        "npm run build"
+      ],
+      "migrate_commands": []
+    }
+  },
+  "fingerprint": {
+    "files": {
+      ".github/workflows/ai-slop.yml": "a5eb6ba344e4f4db282b6276e68358e64aba70bbd3fa0bb427aa4fd2904bd664",
+      ".github/workflows/auto-test.yml": "58eaadfff0e39b5cea35664713047075ade1125da80b78f497c350b380ac9dfb",
+      ".github/workflows/autofix.yml": "98720388ea8b01dee3f63e996543e15f11cecaab601d6fbc0d9318b9d829bd14",
+      ".github/workflows/build-docker-base.yml": "e173c68f1c8bc484b2b483cf961e6dde4d4a7414945a2eaa1d36ed6e76463d07",
+      ".github/workflows/build-docker-pr-test.yml": "2e23cb413453761cc52e1e991fd945c8aaafe1fc339a46a8a5403cbae0154a0b",
+      ".github/workflows/build-docker-push.yml": "afb159ff8d2d2311fbfd35bb926020f70aa492f0b06620022f775b0696601e39",
+      ".github/workflows/close-incorrect-issue.yml": "580815113e2142224f4ad21f4006f3dcf9af0f284f9b27517ae181d649a0c027",
+      ".github/workflows/codeql-analysis.yml": "a92aab4c00b56a227a0653bb5ada74af928fe04376d058515c63e62077b51657",
+      ".github/workflows/conflict-labeler.yml": "e2dfc5a3ca87bbb6fc47fb54e91ee40b96bbed8db7b2fe7678ed3b78502a662a",
+      ".github/workflows/deleted-pr.yml": "20a41a132ca9e72452fe2a41642f72ec2809aadcec5233be853f996add31415d",
+      ".github/workflows/duplicate-issues.yml": "046abdf245a36d78ac3efff37d12aac9337dd5d665d6cf2744bb4547c32e20aa",
+      ".github/workflows/mark-as-draft-on-requesting-changes.yml": "6539ec8235209ca36be39d6ef4533edaf4dc5cfaf58e758e1c6001369948f391",
+      ".github/workflows/new-contributor-pr.yml": "b1f96c6e5496828ae441abfe3f2030b4e7096028aea64f990f5a3eefc254c9cb",
+      ".github/workflows/npm-update.yml": "dbc06e20c5a45ed71e497d4d0b2b278bb5c10820b9690f221ce76dc6076943b6",
+      ".github/workflows/pr-description-check.yml": "2a55d9a7e8f142e8b988f446b050ba8405199741b1067ac368e1e05e95738035",
+      ".github/workflows/pr-title.yml": "261e87e3d2715dd4f7fd7b77b8b06d6fc7a5ee8d22ebca116b852332f0fe4406",
+      ".github/workflows/prevent-file-change.yml": "9e31b278b73ac53516bcc05fdf0b3b350982d76a912137e4467ef43d8f27c3ee",
+      ".github/workflows/release-nightly.yml": "665e8fa5e0c2d2f7b0a2b70be0d873b65dbf98ff587cd6474d9e6f0f944e0838",
+      ".github/workflows/release.yml": "740929a7a6ec4c40a1252b25a96c2f64efddf83bc9c0e8f26fe8d320215e15bb",
+      ".github/workflows/stale-bot.yml": "a063dc9f62fb54c3b8560ba39e361653448a173153038e5885c2afbcc0ac7119",
+      ".github/workflows/validate.yml": "e977ddf709177ff5aa7fc14b61d633921dff691203a481ec1a5663d0055d8a29",
+      "compose.yaml": "f62a065cabc4671225ec4e58575dd9cca364b0d0b5087b57451278791672a54b",
+      "docker/builder-go.dockerfile": "805b4eb5e32b1efc4a7f8c453a4a840b6448f68e7e42ba7ad4b2e1386fe856f4",
+      "docker/debian-base.dockerfile": "dfdb435f605b819e880cbdca99786f2c0b013a456fdc7c6cf9add5f9c6252b6e",
+      "docker/docker-compose-dev.yml": "2b2f7622ece824f4de73621367f2f8db9a3aa522b60cba15c48ac02a61506b4d",
+      "extra/kuma-pr/package.json": "27aa7ce8723fa6bc7fcc6b4f79277c07bd56ab04875df954b23e3eee402db59e",
+      "extra/push-examples/javascript-fetch/package.json": "ba45006bc66a957500a30eed2db9682d6a481e38ad41b2e134524bee556e5a60",
+      "extra/push-examples/typescript-fetch/package.json": "63e03e59c491f7a2972b35fc3b4f9c724460cae202a3ad9d99935a01a5a8ad0f",
+      "extra/uptime-kuma-push/Dockerfile": "b3e18bffcb48a6ada2542e2c87bfa87352d950389b2a555fd39821b243cb2328",
+      "extra/uptime-kuma-push/package.json": "fbbf1dfba0f1ee563031b81ba914b41885f3af49c81014389e94a7a0c183094a",
+      "package-lock.json": "12fcf0cf6c046e5404b7236cf8c95809cdec3fcca7b33cb4415b500879777efb",
+      "package.json": "0951f68025ecc448646791a8723d40b0ff18bcab044877c1d0794b1b28a1c589",
+      "test/manual-test-radius-tls/compose.yaml": "e470b74fae4b73497d91b1d8756182a7b4aa7334a1083e84e0b92169dcc1daa4",
+      "test/manual-test-radius/compose.yaml": "c6451ce73fb021a2158e19b5700cff33cc516a2f21c677c322ef357de969f41f",
+      "test/test-radius.dockerfile": "414221e068276d878a97a759f8d7e9061e45b8c429bf444afdf2808286414bf9"
+    },
+    "settings": [
+      "CI",
+      "DATA_DIR",
+      "DRY_RUN",
+      "GITHUB_ACTIONS",
+      "GITHUB_RUN_ID",
+      "GITHUB_TOKEN",
+      "HOST",
+      "LOCALAPPDATA",
+      "MERGE_SHA",
+      "NODE_ENV",
+      "NODE_TLS_REJECT_UNAUTHORIZED",
+      "NOTIFICATION_PROXY",
+      "PORT",
+      "PROGRAMFILES",
+      "PR_NUMBER",
+      "RELEASE_BASE_BRANCH",
+      "RELEASE_BETA_VERSION",
+      "RELEASE_DRY_RUN",
+      "RELEASE_GITHUB_TOKEN",
+      "RELEASE_IS_BETA",
+      "RELEASE_PREVIOUS_VERSION",
+      "RELEASE_REPO_NAMES",
+      "RELEASE_VERSION",
+      "SET_MIGRATE_AGGREGATE_TABLE_TO_TRUE",
+      "SQL_LOG",
+      "SSL_CERT",
+      "SSL_KEY",
+      "SSL_KEY_PASSPHRASE",
+      "TEST_BACKEND",
+      "TEST_CHECK_VERSION",
+      "TEST_EMBEDDED_MARIADB",
+      "TIMELOGGER",
+      "TZ",
+      "UPTIME_KUMA_ALLOW_ALL_CHROME_EXEC",
+      "UPTIME_KUMA_CLOUDFLARED_TOKEN",
+      "UPTIME_KUMA_DB_HOSTNAME",
+      "UPTIME_KUMA_DB_NAME",
+      "UPTIME_KUMA_DB_POOL_MAX_CONNECTIONS",
+      "UPTIME_KUMA_DB_PORT",
+      "UPTIME_KUMA_DB_SOCKET",
+      "UPTIME_KUMA_DB_TYPE",
+      "UPTIME_KUMA_DEBUG_INSPECTOR",
+      "UPTIME_KUMA_DEMO_CWD",
+      "UPTIME_KUMA_DEMO_HOST",
+      "UPTIME_KUMA_DEMO_PORT",
+      "UPTIME_KUMA_DEMO_PRIVATE_KEY_PATH",
+      "UPTIME_KUMA_DEMO_USERNAME",
+      "UPTIME_KUMA_DISABLE_FRAME_SAMEORIGIN",
+      "UPTIME_KUMA_ENABLE_EMBEDDED_MARIADB",
+      "UPTIME_KUMA_GH_REPO",
+      "UPTIME_KUMA_HIDE_LOG",
+      "UPTIME_KUMA_HOST",
+      "UPTIME_KUMA_IS_CONTAINER",
+      "UPTIME_KUMA_LOG_FORMAT",
+      "UPTIME_KUMA_LOG_RESPONSE_BODY_MONITOR_ID",
+      "UPTIME_KUMA_PORT",
+      "UPTIME_KUMA_SQLITE_SINGLE_CONNECTION",
+      "UPTIME_KUMA_SSL_CERT",
+      "UPTIME_KUMA_SSL_KEY",
+      "UPTIME_KUMA_SSL_KEY_PASSPHRASE",
+      "UPTIME_KUMA_WS_ORIGIN_CHECK",
+      "WIKI_REMOTE",
+      "WIKI_TOKEN",
+      "notification_proxy",
+      "npm_package_version"
+    ],
+    "settings_classes": []
+  },
+  "source": {
+    "url": "https://github.com/louislam/uptime-kuma/archive/refs/tags/2.5.13.tar.gz",
+    "ref": ""
+  }
+}

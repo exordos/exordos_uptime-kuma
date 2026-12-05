@@ -1,0 +1,175 @@
+name: uptime-kuma
+tags:
+- user
+description: 'Self-hosted uptime monitoring: polls HTTP, TCP, ping and push targets, with dashboards, public status pages and notifications.'
+schema_version: 1
+version: "{{ version }}"
+api_version: v1
+requirements:
+  core:
+    from_version: 0.0.0
+imports:
+  var_default_cores:
+    element: $core
+    kind: resource
+    link: $core.vs.variables.$default_cores
+  var_default_ram:
+    element: $core
+    kind: resource
+    link: $core.vs.variables.$default_ram
+  core_lb:
+    element: $core
+    kind: resource
+    link: $core.network.lb.$core_lb
+resources:
+  $core.compute.nodes:
+    uptime_kuma_node:
+      name: uptime-kuma
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      cores: $uptime-kuma.imports.$var_default_cores:value
+      ram: $uptime-kuma.imports.$var_default_ram:value
+      disk_spec:
+        kind: disks
+        disks:
+        - size: 12
+          image: "{{ images.uptime_kuma }}"
+          label: root
+        - size: $core.vs.variables.$uptime_kuma_data_disk_size:value
+          label: data
+  $core.vs.variables:
+    uptime_kuma_realm_ingress_ipv4:
+      name: uptime_kuma_realm_ingress_ipv4
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+    uptime_kuma_realm_public_scheme:
+      name: uptime_kuma_realm_public_scheme
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+    uptime_kuma_data_disk_size:
+      name: uptime_kuma_data_disk_size
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+  $core.vs.values:
+    uptime_kuma_realm_ingress_ipv4:
+      name: uptime_kuma_realm_ingress_ipv4
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      variable: $core.vs.variables.$uptime_kuma_realm_ingress_ipv4:uuid
+      value: 10.20.0.2
+    uptime_kuma_realm_public_scheme:
+      name: uptime_kuma_realm_public_scheme
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      variable: $core.vs.variables.$uptime_kuma_realm_public_scheme:uuid
+      value: https
+    uptime_kuma_data_disk_size:
+      name: uptime-kuma data disk size
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      value: 5
+      variable: $core.vs.variables.$uptime_kuma_data_disk_size:uuid
+  $core.config.configs:
+    uptime_kuma_env:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      path: /etc/uptime-kuma/uptime-kuma.env
+      target:
+        kind: node
+        node: $core.compute.nodes.$uptime_kuma_node:uuid
+      on_change:
+        kind: shell
+        command: systemctl restart 'exordos_srv_uptime-kuma-*'
+      body:
+        kind: text
+        content: |
+          f"
+          # Server timezone (IANA name, e.g. Europe/Berlin): no default - add
+          # TZ=Europe/Berlin to set it; an empty TZ= is a value, not unset.
+          # External domain the instance is reached on; the realm publishes the app at EXORDOS_PUBLIC_URL when set.
+          # domain: the deployer's own domain - none yet; the address the realm publishes the application at is EXORDOS_PUBLIC_URL.
+          # Directory holding the SQLite database, db-config.json, uploads and screenshots. Must be a local filesystem (NFS unsupported).
+          DATA_DIR=/var/lib/uptime-kuma
+          # Node environment; the app defaults to production.
+          NODE_ENV=production
+          # Listen port; keep it in step with the realm load balancer's backend pool.
+          UPTIME_KUMA_PORT=3001
+          # Database backend. "sqlite" is the built-in file database; setting it also skips the first-launch database setup page. "mariadb" plus the UPTIME_KUMA_DB_* variables selects an external MariaDB.
+          UPTIME_KUMA_DB_TYPE=sqlite
+          # Optional HTTP proxy URL that outgoing notifications are sent through: no default - add NOTIFICATION_PROXY=... to set it; an empty value is a value, not unset.
+          # Update check (uptime.kuma.pet): no env switch exists - it is the in-app "Check for Updates" setting (Settings > General), which the admin can turn off; with no outbound egress from the realm the check only logs a failure and is ignored.
+          # E-mail notifications (SMTP) and OpenID Connect SSO are configured in the web UI (Settings) and stay off until a deployer configures them; no env is involved.
+          # Switched off (the plan's dependencies): Cloudflare Tunnel (cloudflared).
+          # UPTIME_KUMA_CLOUDFLARED_TOKEN: left unset - off without it.
+          # The address users open the application at, as the realm publishes it: its base URL, allowed hosts and origins.
+          EXORDOS_PUBLIC_URL='{$core.vs.variables.$uptime_kuma_realm_public_scheme:value}://{$core.dns.domains.records.$uptime_kuma_dns:full_name}'
+          "
+  $core.em.services:
+    uptime_kuma_uptime_kuma:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      name: uptime-kuma-uptime-kuma
+      path: /opt/uptime-kuma/exordos/images/run.sh . node server/server.js
+      user: root
+      target:
+        kind: node
+        node: $core.compute.nodes.$uptime_kuma_node:uuid
+      service_type:
+        kind: simple
+        count: 1
+      target_status: enabled
+  $uptime-kuma.imports.$core_lb.backend_pools:
+    uptime_kuma_ui_pool:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $uptime-kuma.imports.$core_lb:uuid
+      endpoints:
+      - kind: host
+        host: $core.compute.nodes.$uptime_kuma_node:default_network:ipv4
+        port: 3001
+        weight: 1
+  $core.dns.domains.records:
+    uptime_kuma_dns:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      domain: b8617d7e-7ad0-4bd3-9cf4-4ee2b7a886b8
+      type: A
+      record:
+        kind: A
+        name: uptime-kuma
+        address: $core.vs.variables.$uptime_kuma_realm_ingress_ipv4:value
+  $uptime-kuma.imports.$core_lb.vhosts:
+    uptime_kuma_http:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $uptime-kuma.imports.$core_lb:uuid
+      domains:
+      - $core.dns.domains.records.$uptime_kuma_dns:full_name
+      protocol: http
+      port: 80
+  $core.network.lb.$core_lb.vhosts.$uptime_kuma_http.routes:
+    uptime_kuma_ui_route:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $core.network.lb.$core_lb.vhosts.$uptime_kuma_http:uuid
+      condition:
+        kind: prefix
+        value: /
+        allowed_ips:
+        - 0.0.0.0/0
+        actions:
+        - kind: backend
+          pool: $core.network.lb.$core_lb.backend_pools.$uptime_kuma_ui_pool:uuid
+          protocol:
+            kind: http
+        modifiers:
+        - kind: auto_header
+          headers:
+          - Host
+          - X-Forwarded-For
+          - X-Forwarded-Port
+          - X-Forwarded-Proto
+          - X-Forwarded-Prefix
+exports:
+  var_uptime_kuma_realm_ingress_ipv4:
+    link: $core.vs.variables.$uptime_kuma_realm_ingress_ipv4
+  var_uptime_kuma_realm_public_scheme:
+    link: $core.vs.variables.$uptime_kuma_realm_public_scheme
+  elementizer_publication_pool_uptime_kuma_ui_pool:
+    link: $core.network.lb.$core_lb.backend_pools.$uptime_kuma_ui_pool
